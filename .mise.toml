@@ -45,4 +45,25 @@ dotnet build --disable-build-servers --no-incremental -p:RestoreLockedMode=true 
 
 [tasks."quality:inspect"]
 depends = ["quality:roslyn"]
-run = "bash scripts/inspect.sh"
+usage = '''
+flag "--no-baseline"
+arg "[solution]"
+'''
+shell = "bash -o pipefail -c"
+run = '''
+dotnet tool exec --yes --source https://api.nuget.org/v3/index.json \
+  JetBrains.ReSharper.GlobalTools@2026.3.2.1 -- inspectcode "${usage_solution:-VoiceRinse.slnx}" \
+  --no-build --no-updates --verbosity=ERROR --severity=WARNING --format=Sarif --stdout |
+jq -er '
+  if (.runs | type != "array" or length == 0) or
+    any(.runs[]; (.invocations | length == 0) or any(.invocations[]; .executionSuccessful != true) or (.results | type != "array"))
+  then error("The ReSharper report is incomplete.")
+  elif all(.runs[]; .results == []) then "ReSharper found no issues."
+  else
+    (.runs[].results[] |
+      .locations[0].physicalLocation as $location |
+      "\($location.artifactLocation.uri):\($location.region.startLine): \(.ruleId) \(.message.text)"),
+    error("ReSharper found issues.")
+  end
+'
+'''
