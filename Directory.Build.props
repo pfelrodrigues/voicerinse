@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <UseDirectML Condition="'$(UseDirectML)' == '' and '$(OS)' == 'Windows_NT'">true</UseDirectML>
+    <NuGetLockFilePath Condition="'$(UseDirectML)' == 'true'">$(MSBuildProjectDirectory)/packages.windows.lock.json</NuGetLockFilePath>
+  </PropertyGroup>
+</Project>

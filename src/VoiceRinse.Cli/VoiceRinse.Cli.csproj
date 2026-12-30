@@ -12,10 +12,23 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(UseDirectML)' != 'true'">
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" GeneratePathProperty="true" />
-    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)/LICENSE" Link="ONNXRuntime-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
-    <None Include="$(PkgMicrosoft_ML_OnnxRuntime)/ThirdPartyNotices.txt" Link="ONNXRuntime-ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseDirectML)' == 'true'">
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.AI.DirectML" Version="1.15.4" GeneratePathProperty="true" ExcludeAssets="build" />
+    <None Include="$(PkgMicrosoft_AI_DirectML)/bin/x64-win/DirectML.dll" Link="DirectML.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_AI_DirectML)/LICENSE.txt" Link="DirectML-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_AI_DirectML)/ThirdPartyNotices.txt" Link="DirectML-ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup>
+    <OnnxPackage>$(PkgMicrosoft_ML_OnnxRuntime)</OnnxPackage>
+    <OnnxPackage Condition="'$(UseDirectML)' == 'true'">$(PkgMicrosoft_ML_OnnxRuntime_DirectML)</OnnxPackage>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(OnnxPackage)/LICENSE" Link="ONNXRuntime-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(OnnxPackage)/ThirdPartyNotices.txt" Link="ONNXRuntime-ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="VoiceRinse.Tests" />
   </ItemGroup>
 </Project>

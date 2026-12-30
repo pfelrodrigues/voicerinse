@@ -2,6 +2,7 @@
 
 Restore speech in a recording, a YouTube video or a playlist.
 Choose Sidon or VoiceFixer. Both run on the CPU without Python.
+On Windows, Sidon can also use the GPU through DirectML.
 
 ## Try a preview
 
@@ -61,6 +62,7 @@ the video ID. Sidon keeps the original naming scheme.
 | `--list` | Show the queue without downloading media or model files. |
 | `--preview` | Restore up to 30 seconds per item. Remote videos still download in full. |
 | `--threads N` | Set the CPU thread count. The default is the smaller of 6 and the logical CPU count. |
+| `--device MODE` | Use `auto` (default), `cpu` or `directml`. |
 | `--model NAME` | Use `sidon` (default) or `voicefixer` for the whole queue. |
 | `--models DIR` | Read and cache the selected model files directly in this directory. |
 | `--force` | Replace existing output only after the new export passes validation. |
@@ -97,11 +99,29 @@ a second of context on either side. Adjacent blocks blend over 100 ms.
 It works at 44.1 kHz in 5.01-second windows with one second of overlap.
 The CLI resamples the result to 48 kHz for export.
 
+### Windows GPU support
+
+With `--device auto`, Sidon tries the default GPU using
+[DirectML](https://onnxruntime.ai/docs/execution-providers/DirectML-ExecutionProvider.html)
+on Windows. Keep `DirectML.dll` beside the executable and use a driver that
+supports DirectX 12. VoiceFixer and Linux use the CPU.
+
+If DirectML fails, VoiceRinse discards the partial audio and retries that item
+on the CPU. It stays on the CPU for the rest of the queue. Use
+`--device directml` to stop on a GPU error instead. The device does not
+change the output name, so use separate folders when comparing previews.
+
+```powershell
+.\voicerinse.exe lesson.mp4 --preview --device directml -o gpu
+.\voicerinse.exe lesson.mp4 --preview --device cpu -o cpu
+```
+
 ### Add a model
 
 Implement `IRestorer` for mono 32-bit floating-point PCM streams. Preserve
 duration and support cancellation. Define a `RestorationModel` with its name,
 cache directory, versioned source, sample rates, file checksums and factory.
+Supply `OpenDirectMl` if the model supports it.
 Register it in `ModelCatalog` and rebuild the CLI. The first entry is the
 default. See `RunsAndResumesAnIndependentModelWithItsOwnSampleRate` for a
 test that exercises the pipeline without model weights.
@@ -134,6 +154,10 @@ Use `mise exec --` to run the CLI with these tools on your `PATH`.
 ```sh
 mise exec -- ./dist/voicerinse interview.wav --preview
 ```
+
+To check the Windows dependencies on Linux, run
+`dotnet restore -p:UseDirectML=true --locked-mode`. Run
+`dotnet restore --locked-mode` afterward to restore the Linux dependencies.
 
 GitHub Actions runs the tests on Linux and builds x64 Native AOT packages
 for Linux and Windows.

@@ -19,7 +19,7 @@ internal static class Batch
         }
 
         Directory.CreateDirectory(options.Output);
-        using var model = new LazyModel(options);
+        using var model = new RestorationSession(options);
         int failed = 0;
         foreach (var item in items)
         {
@@ -61,7 +61,7 @@ internal static class Batch
         return true;
     }
 
-    private static async Task ProcessAsync(Video item, Options options, LazyModel model, CancellationToken token)
+    private static async Task ProcessAsync(Video item, Options options, RestorationSession model, CancellationToken token)
     {
         var remote = item.Id.Length > 0;
         var stem = Path.Combine(options.Output, FileStem(item, options.Model) + (options.Preview ? ".preview" : ""));
@@ -83,10 +83,9 @@ internal static class Batch
             if (!remote && Skip(output, options.Force))
                 return;
 
-            var restorer = await model.LoadAsync(token);
             using (var read = File.OpenRead(input))
             using (var write = File.Create(restored))
-                restorer.Restore(read, write, p => Console.Error.Write($"\r{options.Model.Name} · {p,3}%"), token);
+                await model.RestoreAsync(read, write, p => Console.Error.Write($"\r{options.Model.Name} · {p,3}%"), token);
             Console.Error.WriteLine();
             await Media.ExportAsync(source, restored, pending, video, options.Model.OutputRate, token);
             token.ThrowIfCancellationRequested();
@@ -98,22 +97,5 @@ internal static class Batch
             File.Delete(pending);
             work.Delete(recursive: true);
         }
-    }
-
-    private sealed class LazyModel(Options options) : IDisposable
-    {
-        private IRestorer? _model;
-
-        public async Task<IRestorer> LoadAsync(CancellationToken token)
-        {
-            if (_model != null)
-                return _model;
-            await ModelStore.PrepareAsync(options.Model, options.ModelDirectory, token);
-            Console.Error.WriteLine($"Loading {options.Model.Name} on the CPU with {options.Threads} threads...");
-            _model = options.Model.Open(options.ModelDirectory, options.Threads);
-            return _model;
-        }
-
-        public void Dispose() => _model?.Dispose();
     }
 }

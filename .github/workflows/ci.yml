@@ -61,6 +61,14 @@ jobs:
         shell: pwsh
         run: |
           .\dist\voicerinse.exe --help
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $files = 'DirectML.dll', 'onnxruntime.dll',
+            'DirectML-LICENSE.txt', 'DirectML-ThirdPartyNotices.txt'
+          foreach ($file in $files) {
+            if (!(Test-Path "dist\$file" -PathType Leaf)) {
+              throw "Missing $file in the Windows package."
+            }
+          }
           Compress-Archive -Path dist\*.exe,dist\*.dll,dist\*.txt `
             -DestinationPath voicerinse-win-x64.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

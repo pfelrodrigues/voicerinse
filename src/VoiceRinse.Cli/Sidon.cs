@@ -2,14 +2,14 @@ using Microsoft.ML.OnnxRuntime;
 
 namespace VoiceRinse.Cli;
 
-internal sealed class Sidon(string directory, int threads) : IRestorer
+internal sealed class Sidon(string directory, int threads, bool directMl) : IRestorer
 {
     private const string Encoder = "feature_extractor.int8.onnx";
     private const string Decoder = "decoder.onnx";
     private const int InputRate = 16000;
     private const int OutputRate = 48000;
     private const int Scale = OutputRate / InputRate;
-    private readonly OnnxPair _sessions = new(directory, threads, Encoder, Decoder);
+    private readonly OnnxPair _sessions = new(directory, threads, Encoder, Decoder, directMl);
 
     public static RestorationModel Model { get; } = new("Sidon", "sidon-v0.1",
         new Uri("https://huggingface.co/OpenVoiceOS-Model-Exports/sidon/resolve/289a72a48d9e39c4efc3cf79fb3cd05178090292/"),
@@ -17,7 +17,8 @@ internal sealed class Sidon(string directory, int threads) : IRestorer
         [
             new(Encoder, "98f14aef3405ecd76da41e639be297e6162d2cba108fa56aa1a6d8008a5d01e2"),
             new(Decoder, "6521283b3de97d44d2526247594951ff718a111fd0682242426f307ccc813c02")
-        ], (path, count) => new Sidon(path, count), KeepLegacyVideoName: true);
+        ], (path, count) => new Sidon(path, count, false), KeepLegacyVideoName: true,
+        OpenDirectMl: (path, count) => new Sidon(path, count, true));
 
     internal static AudioBlocks Blocks { get; } = new(Scale, OutputRate / 10, WindowAt,
         (i, length) => (i + 1f) / (length + 1f));
