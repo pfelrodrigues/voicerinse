@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+dist/
+TestResults/
+*.user
+.vs/
+.idea/
+.DS_Store
+restored/
+*.onnx
+*.wav
+*.mp4
+*.mkv
