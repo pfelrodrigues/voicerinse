@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VoiceRinse.Cli/VoiceRinse.Cli.csproj" />
+    <Project Path="src/VoiceRinse.Audio/VoiceRinse.Audio.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VoiceRinse.Tests/VoiceRinse.Tests.csproj" />

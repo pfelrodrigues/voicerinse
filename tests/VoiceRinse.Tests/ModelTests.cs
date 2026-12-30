@@ -5,16 +5,16 @@ public sealed class ModelTests
     [Fact]
     public void DefaultsToSidonAndSeparatesModelCaches()
     {
-        var original = Options.Parse(["lesson.wav"]);
-        var alternative = Options.Parse(["lesson.wav", "--model", "VoiceFixer"]);
+        var original = Options.Parse(["lesson.wav"]).Audio;
+        var alternative = Options.Parse(["lesson.wav", "--model", "VoiceFixer"]).Audio;
 
         Assert.Same(Sidon.Model, original.Model);
         Assert.Same(VoiceFixer.Model, alternative.Model);
         Assert.Equal("sidon-v0.1", Path.GetFileName(original.ModelDirectory));
         Assert.NotEqual(original.ModelDirectory, alternative.ModelDirectory);
         Assert.Equal(VoiceFixer.Model.CacheFolder, Path.GetFileName(alternative.ModelDirectory));
-        Assert.Equal((16000, 48000), (original.Model.InputRate, original.Model.OutputRate));
-        Assert.Equal((44100, 44100), (alternative.Model.InputRate, alternative.Model.OutputRate));
+        Assert.Equal((16000, 48000), (original.InputRate, original.OutputRate));
+        Assert.Equal((44100, 44100), (alternative.InputRate, alternative.OutputRate));
     }
 
     [Fact]
@@ -23,10 +23,10 @@ public sealed class ModelTests
         var local = new Video("", "lesson.wav", 1);
         var remote = new Video("demo_videoA", "Lesson", 2);
 
-        Assert.Equal("lesson.sidon", Batch.FileStem(local, Sidon.Model));
-        Assert.Equal("lesson.voicefixer", Batch.FileStem(local, VoiceFixer.Model));
-        Assert.Equal("002 - Lesson [demo_videoA]", Batch.FileStem(remote, Sidon.Model));
-        Assert.Equal("002 - Lesson [demo_videoA].voicefixer", Batch.FileStem(remote, VoiceFixer.Model));
+        Assert.Equal("lesson.sidon", Batch.FileStem(local, Sidon.Model.Id));
+        Assert.Equal("lesson.voicefixer", Batch.FileStem(local, VoiceFixer.Model.Id));
+        Assert.Equal("002 - Lesson [demo_videoA]", Batch.FileStem(remote, Sidon.Model.Id));
+        Assert.Equal("002 - Lesson [demo_videoA].voicefixer", Batch.FileStem(remote, VoiceFixer.Model.Id));
     }
 
     [Fact]
@@ -50,9 +50,8 @@ public sealed class ModelTests
                     Assert.Equal(2, threads);
                     return new Passthrough();
                 });
-            var options = Options.Parse([input, "--models", cache, "--threads", "2", "-o", folder.FullName])
-                with
-            { Model = model };
+            var parsed = Options.Parse([input, "--models", cache, "--threads", "2", "-o", folder.FullName]);
+            var options = parsed with { Audio = parsed.Audio with { Model = model } };
 
             Assert.Equal(0, await Batch.RunAsync(options, default));
             Assert.Equal(0, await Batch.RunAsync(options, default));

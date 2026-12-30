@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
     <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework Condition="'$(UseDirectML)' == 'true'">net10.0-windows</TargetFramework>
     <AssemblyName>voicerinse</AssemblyName>
     <RootNamespace>VoiceRinse.Cli</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -29,6 +31,21 @@
   <ItemGroup>
     <None Include="$(OnnxPackage)/LICENSE" Link="ONNXRuntime-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Include="$(OnnxPackage)/ThirdPartyNotices.txt" Link="ONNXRuntime-ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
+    <Using Include="VoiceRinse.Audio" />
+    <ProjectReference Include="../VoiceRinse.Audio/VoiceRinse.Audio.csproj" />
+    <None Include="../../LICENSE" Link="LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.txt" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="VoiceRinse.Tests" />
   </ItemGroup>
+  <Target Name="IncludeRuntimeNotices" BeforeTargets="ComputeFilesToPublish" DependsOnTargets="ResolveReferences">
+    <PropertyGroup>
+      <RuntimePackage>@(ResolvedRuntimePack->WithMetadataValue('FrameworkName', 'Microsoft.NETCore.App')->'%(PackageDirectory)')</RuntimePackage>
+      <TensorsVersion>@(ReferencePath->WithMetadataValue('NuGetPackageId', 'System.Numerics.Tensors')->'%(NuGetPackageVersion)')</TensorsVersion>
+    </PropertyGroup>
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(RuntimePackage)/LICENSE.TXT" RelativePath="DotNet-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(RuntimePackage)/THIRD-PARTY-NOTICES.TXT" RelativePath="DotNet-ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(NuGetPackageRoot)/system.numerics.tensors/$(TensorsVersion)/THIRD-PARTY-NOTICES.TXT" RelativePath="Tensors-ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

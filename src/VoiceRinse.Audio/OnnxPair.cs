@@ -1,6 +1,6 @@
 using Microsoft.ML.OnnxRuntime;
 
-namespace VoiceRinse.Cli;
+namespace VoiceRinse.Audio;
 
 internal sealed class OnnxPair : IDisposable
 {

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "dependencies": {
-    "net10.0": {
+    "net10.0-windows7.0": {
       "Microsoft.AI.DirectML": {
         "type": "Direct",
         "requested": "[1.15.4, )",
@@ -42,9 +42,16 @@
         "type": "Transitive",
         "resolved": "9.0.0",
         "contentHash": "hyJB4UlpAi19Xr9AXzu2NuagKC4lPfHObNMEAA0HmqFz2rX7wKgzeYzO/jM/eBHDhnUGFFEjk5cOoJaxqg5J4A=="
+      },
+      "voicerinse.audio": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.AI.DirectML": "[1.15.4, )",
+          "Microsoft.ML.OnnxRuntime.DirectML": "[1.24.4, )"
+        }
       }
     },
-    "net10.0/linux-x64": {
+    "net10.0-windows7.0/linux-x64": {
       "Microsoft.DotNet.ILCompiler": {
         "type": "Direct",
         "requested": "[10.0.16, )",
@@ -70,7 +77,7 @@
         "contentHash": "HZDFJFmqu0yDankHU23o/qepDztPWjm0N0GUYeVMHvCncwACUe754MRNF1k4+Wh3PmZSYdyZXARjtBXhvC3hkA=="
       }
     },
-    "net10.0/win-x64": {
+    "net10.0-windows7.0/win-x64": {
       "Microsoft.DotNet.ILCompiler": {
         "type": "Direct",
         "requested": "[10.0.16, )",

@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text;
 
-namespace VoiceRinse.Cli;
+namespace VoiceRinse.Audio;
 
 internal sealed class VoiceFixerFeatures(string filterPath)
 {

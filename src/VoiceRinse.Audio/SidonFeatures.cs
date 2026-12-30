@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace VoiceRinse.Cli;
+namespace VoiceRinse.Audio;
 
 internal static class SidonFeatures
 {

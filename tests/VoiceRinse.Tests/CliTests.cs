@@ -23,7 +23,7 @@ public sealed class CliTests : IDisposable
     [Fact]
     public void CreatesPortableFileNamesForYouTube()
     {
-        var name = Batch.FileStem(new Video("demo_videoA", "Lesson: ..\\/ *?|<>\n" + new string('a', 100), 2), Sidon.Model);
+        var name = Batch.FileStem(new Video("demo_videoA", "Lesson: ..\\/ *?|<>\n" + new string('a', 100), 2), Sidon.Model.Id);
         Assert.Equal(name, Path.GetFileName(name));
         Assert.StartsWith("002 - Lesson_", name);
         Assert.EndsWith("[demo_videoA]", name);

@@ -1,6 +1,7 @@
 <Project>
   <PropertyGroup>
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildThisFileDirectory)=/_/</PathMap>
     <UseDirectML Condition="'$(UseDirectML)' == '' and '$(OS)' == 'Windows_NT'">true</UseDirectML>
-    <NuGetLockFilePath Condition="'$(UseDirectML)' == 'true'">$(MSBuildProjectDirectory)/packages.windows.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath Condition="'$(UseDirectML)' == 'true' and '$(MSBuildProjectName)' != 'VoiceRinse.Audio'">$(MSBuildProjectDirectory)/packages.windows.lock.json</NuGetLockFilePath>
   </PropertyGroup>
 </Project>

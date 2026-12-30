@@ -22,6 +22,12 @@ jobs:
         with:
           version: 2026.12.21
       - run: mise run quality
+      - run: mise run pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: VoiceRinse.Audio
+          path: dist/VoiceRinse.Audio.*.nupkg
+          if-no-files-found: error
 
   native:
     needs: quality
@@ -56,6 +62,9 @@ jobs:
           tar -czf voicerinse-linux-x64.tar.gz -C dist \
             voicerinse libonnxruntime.so \
             libonnxruntime_providers_shared.so \
+            LICENSE.txt THIRD-PARTY-NOTICES.txt \
+            DotNet-LICENSE.txt DotNet-ThirdPartyNotices.txt \
+            Tensors-ThirdPartyNotices.txt \
             ONNXRuntime-LICENSE.txt ONNXRuntime-ThirdPartyNotices.txt
       - if: runner.os == 'Windows'
         shell: pwsh
@@ -63,6 +72,10 @@ jobs:
           .\dist\voicerinse.exe --help
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $files = 'DirectML.dll', 'onnxruntime.dll',
+            'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt',
+            'DotNet-LICENSE.txt', 'DotNet-ThirdPartyNotices.txt',
+            'Tensors-ThirdPartyNotices.txt',
+            'ONNXRuntime-LICENSE.txt', 'ONNXRuntime-ThirdPartyNotices.txt',
             'DirectML-LICENSE.txt', 'DirectML-ThirdPartyNotices.txt'
           foreach ($file in $files) {
             if (!(Test-Path "dist\$file" -PathType Leaf)) {

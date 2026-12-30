@@ -9,14 +9,14 @@ public sealed class DeviceTests : IDisposable
     [Fact]
     public void SelectsDirectMLOnlyForCompatibleModelsOnWindows()
     {
-        Assert.Equal(Device.Auto, Options.SelectDevice(Device.Auto, Sidon.Model, true));
-        Assert.Equal(Device.Cpu, Options.SelectDevice(Device.Auto, Sidon.Model, false));
-        Assert.Equal(Device.Cpu, Options.SelectDevice(Device.Auto, VoiceFixer.Model, true));
-        Assert.Equal(Device.DirectMl, Options.SelectDevice(Device.DirectMl, Sidon.Model, true));
-        Assert.Throws<ArgumentException>(() => Options.SelectDevice(Device.DirectMl, Sidon.Model, false));
+        Assert.Equal(Device.Auto, RestorationOptions.SelectDevice(Device.Auto, Sidon.Model, true));
+        Assert.Equal(Device.Cpu, RestorationOptions.SelectDevice(Device.Auto, Sidon.Model, false));
+        Assert.Equal(Device.Cpu, RestorationOptions.SelectDevice(Device.Auto, VoiceFixer.Model, true));
+        Assert.Equal(Device.DirectMl, RestorationOptions.SelectDevice(Device.DirectMl, Sidon.Model, true));
+        Assert.Throws<ArgumentException>(() => RestorationOptions.SelectDevice(Device.DirectMl, Sidon.Model, false));
         Assert.Throws<ArgumentException>(() => Options.Parse(["lesson", "--device", "directml", "--model", "voicefixer"]));
-        Assert.Equal(Device.Cpu, Options.Parse(["lesson", "--device", "CPU"]).Device);
-        Assert.Equal(Options.Parse(["lesson"]).Device, Options.Parse(["lesson", "--device", "auto"]).Device);
+        Assert.Equal(Device.Cpu, Options.Parse(["lesson", "--device", "CPU"]).Audio.Device);
+        Assert.Equal(Options.Parse(["lesson"]).Audio.Device, Options.Parse(["lesson", "--device", "auto"]).Audio.Device);
     }
 
     [Theory]
@@ -71,10 +71,29 @@ public sealed class DeviceTests : IDisposable
         await Assert.ThrowsAsync<OperationCanceledException>(() => RestoreAsync(cancel));
     }
 
+    [Fact]
+    public async Task RejectsConcurrentUseAndKeepsTheSessionUsable()
+    {
+        using var session = Create(Device.Cpu, () => new Adapter(), () => new Adapter());
+        using var input = new MemoryStream(new byte[4]);
+        using var output = new MemoryStream();
+        Task? concurrent = null;
+        await session.RestoreAsync(input, output, _ =>
+        {
+            concurrent = session.RestoreAsync(input, output);
+            Assert.Throws<InvalidOperationException>(session.Dispose);
+        });
+        Assert.NotNull(concurrent);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => concurrent);
+        Assert.True(input.CanRead);
+        Assert.True(output.CanWrite);
+        await RestoreAsync(session);
+    }
+
     private RestorationSession Create(Device device, Func<IRestorer> gpu, Func<IRestorer> cpu)
     {
         var model = Sidon.Model with { Files = [], Open = (_, _) => cpu(), OpenDirectMl = (_, _) => gpu() };
-        var options = Options.Parse(["lesson", "--models", _folder.FullName]);
+        var options = new RestorationOptions(modelDirectory: _folder.FullName);
         return new RestorationSession(options with { Model = model, Device = device });
     }
 
@@ -83,7 +102,7 @@ public sealed class DeviceTests : IDisposable
         byte[] original = [1, 2, 3, 4];
         using var input = new MemoryStream(original);
         using var output = new MemoryStream();
-        await session.RestoreAsync(input, output, _ => { }, default);
+        await session.RestoreAsync(input, output);
         Assert.Equal(original, output.ToArray());
     }
 
@@ -94,6 +113,7 @@ public sealed class DeviceTests : IDisposable
         public void Restore(Stream input, Stream output, Action<int> progress, CancellationToken token)
         {
             input.CopyTo(output);
+            progress(100);
             if (fail)
             {
                 output.WriteByte(0);
