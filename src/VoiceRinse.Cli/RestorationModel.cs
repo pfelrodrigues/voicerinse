@@ -9,7 +9,8 @@ internal sealed record ModelFile(string Name, string Sha256);
 
 internal sealed record RestorationModel(
     string Name, string CacheFolder, Uri Source, int InputRate, int OutputRate,
-    ModelFile[] Files, Func<string, int, IRestorer> Open, bool KeepLegacyVideoName = false)
+    ModelFile[] Files, Func<string, int, IRestorer> Open, bool KeepLegacyVideoName = false,
+    Func<string, int, IRestorer>? OpenDirectMl = null)
 {
     public string Id => Name.ToLowerInvariant();
 }
