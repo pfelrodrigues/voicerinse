@@ -1,5 +1,19 @@
 [tools]
+"aqua:rhysd/actionlint" = "1.7.12"
 dotnet = "10.0.405"
+ffmpeg = "9.1.0"
+gitleaks = "8.30.1"
+hk = "2.19.0"
+jq = "1.8.2"
+node = "26.15.1"
+"npm:markdownlint-cli2" = "0.24.2"
+shellcheck = "0.11.0"
+taplo = "0.10.0"
+uv = "0.14.0"
+"pypi:yamllint" = "1.38.0"
+
+[env]
+VSTEST_ARTIFACTS_DIRECTORY = "{{config_root}}/TestResults"
 
 [tasks.test]
 run = "dotnet test -c Release"
@@ -9,14 +23,8 @@ run = "dotnet publish src/VoiceRinse.Cli -c Release -o dist"
 
 [tasks.quality]
 description = "Run all quality checks and tests"
-run = '''
-set -eu
-if [ -z "${VOICERINSE_NIX_SHELL:-}" ]; then
-  NIX_PATH= NIX_BUILD_SHELL=$(command -v bash) exec nix-shell --pure --run 'mise run quality'
-fi
-mise run quality:check --all ::: quality:secrets ::: quality:inspect
-dotnet test -c Release --no-restore --disable-build-servers
-'''
+depends = ["quality:check --all", "quality:secrets", "quality:inspect"]
+run = "dotnet test -c Release --no-restore --disable-build-servers"
 
 [tasks."quality:check"]
 run = "hk check --safe --no-fail-fast --no-baseline"

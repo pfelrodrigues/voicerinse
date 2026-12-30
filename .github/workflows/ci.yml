@@ -18,13 +18,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      - run: |
-          NIX_BUILD_SHELL=$(command -v bash) nix-shell --pure \
-            --run 'mise trust && mise run quality'
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7
+        with:
+          version: 2026.12.21
+      - run: mise run quality
 
   native:
     needs: quality
+    env:
+      MISE_ENABLE_TOOLS: dotnet
     strategy:
       fail-fast: false
       matrix:
@@ -39,15 +41,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7
         with:
-          global-json-file: global.json
+          version: 2026.12.21
+          cache_key_prefix: mise-native-dotnet
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y clang zlib1g-dev
-      - run: |
-          dotnet publish src/VoiceRinse.Cli -c Release -r ${{ matrix.rid }} -o dist
+      - run: mise run publish -- -r ${{ matrix.rid }}
       - if: runner.os == 'Linux'
         run: |
           ./dist/voicerinse --help

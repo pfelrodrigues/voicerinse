@@ -78,29 +78,25 @@ a second of context on either side. Adjacent blocks blend over 100 ms.
 
 ## Build and test
 
-Use the .NET SDK specified in `global.json` and install FFmpeg.
+Install Git and [mise](https://mise.jdx.dev/getting-started.html).
 Install the [.NET Native AOT build tools](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 on the target system. Ubuntu needs `clang` and `zlib1g-dev`. On Windows, install
 the **Desktop development with C++** workload in Visual Studio.
-On NixOS, open `nix-shell` for the SDK, native libraries, FFmpeg and yt-dlp.
+
+From the root of a trusted clone, install the pinned tools and run the checks.
 
 ```sh
-dotnet test -c Release
-dotnet publish src/VoiceRinse.Cli -c Release -o dist
+mise trust
+mise install
+mise run quality
+mise run publish
 ./dist/voicerinse --help
 ```
 
-You can also use `mise run test` and `mise run publish`.
-
-To run the full checks locally, install Git and Nix on Linux, macOS or WSL.
-Run this command from a trusted clone.
-
-```sh
-NIX_BUILD_SHELL=$(command -v bash) nix-shell --pure --run 'mise trust && mise run quality'
-```
-
-The checks cover formatting, workflows, secrets, compiler diagnostics,
-ReSharper inspections and Release tests.
+The `quality` task checks formatting, workflows, secrets and .NET diagnostics,
+then runs the Release tests. ReSharper runs through Bash and NuGet.
+Use `mise run test` for the tests alone. They generate local media and
+do not download model weights.
 
 GitHub Actions runs the tests on Linux and builds x64 Native AOT packages
 for Linux and Windows.

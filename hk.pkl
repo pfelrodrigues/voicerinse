@@ -26,14 +26,6 @@ steps {
     glob = List("**/*.{md,markdown}")
     check = checkFiles(List("markdownlint-cli2", "--no-globs"))
   }
-  ["deadnix"] {
-    glob = List("**/*.nix")
-    check = checkFiles(List("deadnix", "--fail", "--"))
-  }
-  ["statix"] {
-    glob = List("**/*.nix")
-    check = checkFiles(List("bash", "-ec", #"for f do statix check "./$f"; done"#, "statix"))
-  }
   ["shellcheck"] {
     glob = List("**/*.sh", "**/*.bash")
     check = checkFiles(List("shellcheck", "--format=gcc", "--enable=check-extra-masked-returns,check-set-e-suppressed,check-unassigned-uppercase", "--"))
