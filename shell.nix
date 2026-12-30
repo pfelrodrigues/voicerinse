@@ -7,13 +7,30 @@ let
 in
 pkgs.mkShell {
   packages = with pkgs; [
+    actionlint
     brotli
     clang
+    deadnix
     dotnetCorePackages.sdk_10_0
     ffmpeg-headless
+    gitMinimal
+    gitleaks
+    hk
+    jq
+    markdownlint-cli2
+    mise
+    shellcheck
+    statix
+    taplo
+    yamllint
     yt-dlp
     zlib
   ];
+
+  DisableImplicitLibraryPacksFolder = "true";
+  MISE_DISABLE_TOOLS = "dotnet";
+  VOICERINSE_NIX_SHELL = "1";
+  SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
 
   LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (with pkgs; [
     icu

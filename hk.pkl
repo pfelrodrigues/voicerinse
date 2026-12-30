@@ -1,0 +1,41 @@
+amends "hk:/Config.pkl"
+
+local function checkFiles(args: List<String>): CommandSpec = new CommandSpec {
+  command = new Command { argv = args + List("{{files}}") }
+  effect = "read"
+}
+
+steps {
+  ["csharp"] {
+    glob = List("**/*.cs")
+    check = checkFiles(List("dotnet", "format", "whitespace", ".", "--folder", "--verify-no-changes", "--include"))
+  }
+  ["actionlint"] {
+    glob = List(".github/workflows/*.{yml,yaml}")
+    check = checkFiles(List("actionlint", "-no-color"))
+  }
+  ["yamllint"] {
+    glob = List("**/*.{yml,yaml}")
+    check = checkFiles(List("yamllint", "--strict", "-d", "{extends: relaxed, rules: {truthy: disable}}", "--"))
+  }
+  ["taplo"] {
+    glob = List("**/*.toml")
+    check = checkFiles(List("taplo", "lint", "--"))
+  }
+  ["markdownlint"] {
+    glob = List("**/*.{md,markdown}")
+    check = checkFiles(List("markdownlint-cli2", "--no-globs"))
+  }
+  ["deadnix"] {
+    glob = List("**/*.nix")
+    check = checkFiles(List("deadnix", "--fail", "--"))
+  }
+  ["statix"] {
+    glob = List("**/*.nix")
+    check = checkFiles(List("bash", "-ec", #"for f do statix check "./$f"; done"#, "statix"))
+  }
+  ["shellcheck"] {
+    glob = List("**/*.sh", "**/*.bash")
+    check = checkFiles(List("shellcheck", "--format=gcc", "--enable=check-extra-masked-returns,check-set-e-suppressed,check-unassigned-uppercase", "--"))
+  }
+}

@@ -92,5 +92,15 @@ dotnet publish src/VoiceRinse.Cli -c Release -o dist
 
 You can also use `mise run test` and `mise run publish`.
 
+To run the full checks locally, install Git and Nix on Linux, macOS or WSL.
+Run this command from a trusted clone.
+
+```sh
+NIX_BUILD_SHELL=$(command -v bash) nix-shell --pure --run 'mise trust && mise run quality'
+```
+
+The checks cover formatting, workflows, secrets, compiler diagnostics,
+ReSharper inspections and Release tests.
+
 GitHub Actions runs the tests on Linux and builds x64 Native AOT packages
 for Linux and Windows.

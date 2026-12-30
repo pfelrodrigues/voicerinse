@@ -6,3 +6,34 @@ run = "dotnet test -c Release"
 
 [tasks.publish]
 run = "dotnet publish src/VoiceRinse.Cli -c Release -o dist"
+
+[tasks.quality]
+description = "Run all quality checks and tests"
+run = '''
+set -eu
+if [ -z "${VOICERINSE_NIX_SHELL:-}" ]; then
+  NIX_PATH= NIX_BUILD_SHELL=$(command -v bash) exec nix-shell --pure --run 'mise run quality'
+fi
+mise run quality:check --all ::: quality:secrets ::: quality:inspect
+dotnet test -c Release --no-restore --disable-build-servers
+'''
+
+[tasks."quality:check"]
+run = "hk check --safe --no-fail-fast --no-baseline"
+
+[tasks."quality:secrets"]
+run = [
+  "gitleaks git --log-opts=--all --redact --no-banner",
+  "gitleaks git --staged --redact --no-banner",
+]
+
+[tasks."quality:roslyn"]
+run = """
+dotnet build --disable-build-servers --no-incremental -p:RestoreLockedMode=true \
+  -p:EnableNETAnalyzers=true -p:RunAnalyzers=true -p:RunAnalyzersDuringBuild=true \
+  -p:AnalysisMode=Recommended -warnaserror
+"""
+
+[tasks."quality:inspect"]
+depends = ["quality:roslyn"]
+run = "bash scripts/inspect.sh"
