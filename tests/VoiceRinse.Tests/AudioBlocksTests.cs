@@ -23,7 +23,7 @@ public class AudioBlocksTests
         Assert.Equal(count * 3, result.Length);
         Assert.Equal(100, progress[^1]);
         for (int i = 0; i < result.Length; i++)
-            if (Math.Abs(result[i] - i / 3) > 0.1)
+            if (Math.Abs(result[i] - samples[i / 3]) > 0.1)
                 Assert.Fail($"Discontinuity at sample {i}");
     }
 
@@ -57,9 +57,10 @@ public class AudioBlocksTests
         using var input = new MemoryStream(new byte[320000 * sizeof(float)]);
         using var token = new CancellationTokenSource();
         using var output = new MemoryStream();
+        void Cancel(int _) => token.Cancel();
 
         Assert.Throws<OperationCanceledException>(() =>
-            AudioBlocks.Process(input, output, Upsample, token.Token, _ => token.Cancel()));
+            AudioBlocks.Process(input, output, Upsample, token.Token, Cancel));
         Assert.Equal(14 * 48000 * sizeof(float), output.Length);
     }
 

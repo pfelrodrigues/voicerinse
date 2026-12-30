@@ -1,8 +1,48 @@
 [tools]
+"aqua:rhysd/actionlint" = "1.7.12"
 dotnet = "10.0.405"
+ffmpeg = "9.1.0"
+gitleaks = "8.30.1"
+hk = "2.19.0"
+jq = "1.8.2"
+node = "26.15.1"
+"npm:markdownlint-cli2" = "0.24.2"
+shellcheck = "0.11.0"
+taplo = "0.10.0"
+uv = "0.14.0"
+"pypi:yamllint" = "1.38.0"
+yt-dlp = { version = "2026.12.12", platforms.windows-x64.asset_pattern = "yt-dlp_win.zip" }
+
+[env]
+VSTEST_ARTIFACTS_DIRECTORY = "{{config_root}}/TestResults"
 
 [tasks.test]
 run = "dotnet test -c Release"
 
 [tasks.publish]
-run = "dotnet publish src/VoiceRinse.Cli -c Release -o dist"
+run = "dotnet publish src/VoiceRinse.Cli -c Release -o dist -p:RestoreLockedMode=true"
+
+[tasks.quality]
+description = "Run all quality checks and tests"
+depends = ["quality:check --all", "quality:secrets", "quality:inspect"]
+run = "dotnet test -c Release --no-restore --disable-build-servers"
+
+[tasks."quality:check"]
+run = "hk check --safe --no-fail-fast --no-baseline"
+
+[tasks."quality:secrets"]
+run = [
+  "gitleaks git --log-opts=--all --redact --no-banner",
+  "gitleaks git --staged --redact --no-banner",
+]
+
+[tasks."quality:roslyn"]
+run = """
+dotnet build --disable-build-servers --no-incremental -p:RestoreLockedMode=true \
+  -p:EnableNETAnalyzers=true -p:RunAnalyzers=true -p:RunAnalyzersDuringBuild=true \
+  -p:AnalysisMode=Recommended -warnaserror
+"""
+
+[tasks."quality:inspect"]
+depends = ["quality:roslyn"]
+run = "bash scripts/inspect.sh"

@@ -7,7 +7,11 @@ internal sealed record Video(string Id, string Title, int Index);
 
 internal static class YouTube
 {
-    private static readonly string[] CommonArgs = ["--ignore-config", "--no-plugin-dirs", "--no-cache-dir", "--encoding", "utf-8"];
+    private static readonly string[] CommonArgs =
+    [
+        "--ignore-config", "--no-plugin-dirs", "--no-cache-dir",
+        "--encoding", "utf-8", "--js-runtimes", "node"
+    ];
 
     public static async Task<IReadOnlyList<Video>> ListAsync(string url, bool single, CancellationToken token)
     {

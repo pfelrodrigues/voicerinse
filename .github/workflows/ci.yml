@@ -10,7 +10,23 @@ permissions:
   contents: read
 
 jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7
+        with:
+          version: 2026.12.21
+      - run: mise run quality
+
   native:
+    needs: quality
+    env:
+      MISE_ENABLE_TOOLS: dotnet
     strategy:
       fail-fast: false
       matrix:
@@ -25,25 +41,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7
         with:
-          global-json-file: global.json
+          version: 2026.12.21
+          cache_key_prefix: mise-native-dotnet
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg clang zlib1g-dev
-          dotnet restore --locked-mode
-          dotnet test -c Release --no-restore
-      - run: dotnet publish src/VoiceRinse.Cli -c Release -r ${{ matrix.rid }} -o dist
+          sudo apt-get install -y clang zlib1g-dev
+      - run: mise run publish -- -r ${{ matrix.rid }}
       - if: runner.os == 'Linux'
         run: |
           ./dist/voicerinse --help
-          tar -czf voicerinse-linux-x64.tar.gz -C dist voicerinse libonnxruntime.so libonnxruntime_providers_shared.so ONNXRuntime-LICENSE.txt ONNXRuntime-ThirdPartyNotices.txt
+          tar -czf voicerinse-linux-x64.tar.gz -C dist \
+            voicerinse libonnxruntime.so \
+            libonnxruntime_providers_shared.so \
+            ONNXRuntime-LICENSE.txt ONNXRuntime-ThirdPartyNotices.txt
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
           .\dist\voicerinse.exe --help
-          Compress-Archive -Path dist\*.exe,dist\*.dll,dist\*.txt -DestinationPath voicerinse-win-x64.zip
+          Compress-Archive -Path dist\*.exe,dist\*.dll,dist\*.txt `
+            -DestinationPath voicerinse-win-x64.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: voicerinse-${{ matrix.rid }}

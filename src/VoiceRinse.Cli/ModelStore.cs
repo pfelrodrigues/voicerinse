@@ -11,7 +11,8 @@ internal static class ModelStore
     public static async Task PrepareAsync(string directory, CancellationToken token)
     {
         Directory.CreateDirectory(directory);
-        using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+        using var client = new HttpClient();
+        client.Timeout = TimeSpan.FromMinutes(20);
         await EnsureAsync(client, directory, Encoder, "98f14aef3405ecd76da41e639be297e6162d2cba108fa56aa1a6d8008a5d01e2", token);
         await EnsureAsync(client, directory, Decoder, "6521283b3de97d44d2526247594951ff718a111fd0682242426f307ccc813c02", token);
     }

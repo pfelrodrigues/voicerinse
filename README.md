@@ -37,8 +37,10 @@ names and quiet words before sharing a restored recording.
 
 ## Process a playlist
 
-For YouTube links, also install
-[yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) with JavaScript support.
+For YouTube links, install
+[yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) with
+[JavaScript support](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
+and add Node.js or Deno to your `PATH`.
 Only use material you have permission to download and edit.
 
 Set `PLAYLIST_URL` to the playlist link. Review the queue before downloading.
@@ -78,19 +80,32 @@ a second of context on either side. Adjacent blocks blend over 100 ms.
 
 ## Build and test
 
-Use the .NET SDK specified in `global.json` and install FFmpeg.
+Install Git and [mise](https://mise.jdx.dev/getting-started.html).
 Install the [.NET Native AOT build tools](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 on the target system. Ubuntu needs `clang` and `zlib1g-dev`. On Windows, install
 the **Desktop development with C++** workload in Visual Studio.
-On NixOS, open `nix-shell` for the SDK, native libraries, FFmpeg and yt-dlp.
+
+From the root of a trusted clone, install the pinned tools and run the checks.
 
 ```sh
-dotnet test -c Release
-dotnet publish src/VoiceRinse.Cli -c Release -o dist
-./dist/voicerinse --help
+mise trust
+mise install
+mise run quality
+mise run publish
+mise exec -- ./dist/voicerinse --help
 ```
 
-You can also use `mise run test` and `mise run publish`.
+The `quality` task checks formatting, workflows, secrets and .NET diagnostics,
+then runs the Release tests. ReSharper runs through Bash and NuGet.
+Use `mise run test` for the tests alone. They generate local media and
+do not download model weights.
+
+The project pins the .NET SDK, FFmpeg, yt-dlp, Node.js and the quality tools.
+Use `mise exec --` to run the CLI with these tools on your `PATH`.
+
+```sh
+mise exec -- ./dist/voicerinse interview.wav --preview
+```
 
 GitHub Actions runs the tests on Linux and builds x64 Native AOT packages
 for Linux and Windows.
