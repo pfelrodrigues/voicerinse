@@ -4,9 +4,7 @@ let
     sha256 = "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=";
   };
   pkgs = import source { };
-in
-pkgs.mkShell {
-  packages = with pkgs; [
+  tools = with pkgs; [
     actionlint
     brotli
     clang
@@ -26,6 +24,13 @@ pkgs.mkShell {
     yt-dlp
     zlib
   ];
+in
+pkgs.mkShell {
+  packages = tools;
+
+  shellHook = ''
+    export PATH="${pkgs.lib.makeBinPath tools}:$PATH"
+  '';
 
   DisableImplicitLibraryPacksFolder = "true";
   MISE_DISABLE_TOOLS = "dotnet";
