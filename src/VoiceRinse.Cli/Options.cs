@@ -1,11 +1,12 @@
 namespace VoiceRinse.Cli;
 
-internal sealed record Options(string Source, string Output, string Models, int Threads, bool Single, bool List, bool Force, bool Preview)
+internal sealed record Options(string Source, string Output, RestorationModel Model, string ModelDirectory, int Threads,
+    bool Single, bool List, bool Force, bool Preview)
 {
-    public const string Help = """
+    public static string Help => $"""
         voicerinse <file or YouTube URL> [options]
 
-        Restore speech with Sidon on the CPU. URLs with list= select a playlist.
+        Restore speech on the CPU. URLs with list= select a playlist.
         Save video as MP4 and audio as WAV. The original file stays intact.
 
           -o, --output DIR     Save results to DIR (default: ./restored)
@@ -13,7 +14,8 @@ internal sealed record Options(string Source, string Output, string Models, int 
           --list               List items without downloading media or models
           --preview            Restore the first 30 seconds of each item
           --threads N          Set CPU threads (default: up to 6)
-          --models DIR         Store ONNX models in DIR
+          --model NAME         Choose from {ModelCatalog.Names} (default: {ModelCatalog.Default.Id})
+          --models DIR         Use DIR for the selected model's weights
           --force              Replace existing files after checking the new output
           -h, --help           Show this help
         """;
@@ -22,8 +24,8 @@ internal sealed record Options(string Source, string Output, string Models, int 
     {
         string? source = null;
         string output = "restored";
-        string models = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "voicerinse", "sidon-v0.1");
+        var model = ModelCatalog.Default;
+        string? models = null;
         int threads = Math.Min(6, Environment.ProcessorCount);
         bool single = false, list = false, force = false, preview = false;
         for (int i = 0; i < args.Length; i++)
@@ -38,6 +40,7 @@ internal sealed record Options(string Source, string Output, string Models, int 
                 case "--preview": preview = true; break;
                 case "--force": force = true; break;
                 case "-o" or "--output": output = Value(); break;
+                case "--model": model = ModelCatalog.Find(Value()); break;
                 case "--models": models = Value(); break;
                 case "--threads":
                     if (!int.TryParse(Value(), out threads) || threads is < 1 or > 256)
@@ -53,6 +56,8 @@ internal sealed record Options(string Source, string Output, string Models, int 
             }
         }
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
-        return new(source, Path.GetFullPath(output), Path.GetFullPath(models), threads, single, list, force, preview);
+        models ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "voicerinse", model.CacheFolder);
+        return new(source, Path.GetFullPath(output), model, Path.GetFullPath(models), threads, single, list, force, preview);
     }
 }

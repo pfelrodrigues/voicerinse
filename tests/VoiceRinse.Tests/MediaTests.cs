@@ -21,7 +21,7 @@ public sealed class MediaTests : IDisposable
             "-itsoffset", audioStart, "-f", "lavfi", "-i", "sine=d=2:r=48000", "-c:v", "mpeg4",
             "-fps_mode", "passthrough", "-c:a", "aac", source);
 
-        Assert.True(await Media.ExtractAsync(source, pcm, default));
+        Assert.True(await Media.ExtractAsync(source, pcm, 16000, default));
         await ExportWithResamplingAsync(source, pcm, output, true);
 
         Assert.Equal(await VideoHashAsync(source), await VideoHashAsync(output));
@@ -39,7 +39,7 @@ public sealed class MediaTests : IDisposable
         var output = FilePath("output.wav");
         await FfmpegAsync("-f", "lavfi", "-i", "sine=d=1:r=44100", "-ac", "2", source);
 
-        Assert.False(await Media.ExtractAsync(source, pcm, default));
+        Assert.False(await Media.ExtractAsync(source, pcm, 16000, default));
         Assert.Equal(16000 * sizeof(float), new FileInfo(pcm).Length);
         await ExportWithResamplingAsync(source, pcm, output, false);
 
@@ -56,7 +56,7 @@ public sealed class MediaTests : IDisposable
         await FfmpegAsync("-f", "lavfi", "-i", "sine=d=1", "-f", "lavfi", "-i", "color=s=96x64:d=0.04",
             "-c:a", "aac", "-c:v", "mjpeg", "-disposition:v", "attached_pic", source);
 
-        Assert.False(await Media.ExtractAsync(source, FilePath("input.pcm"), default));
+        Assert.False(await Media.ExtractAsync(source, FilePath("input.pcm"), 16000, default));
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class MediaTests : IDisposable
         await FfmpegAsync("-f", "lavfi", "-i", "sine=d=2", source);
         await File.WriteAllBytesAsync(pcm, new byte[48000 * sizeof(float)]);
 
-        await Assert.ThrowsAsync<InvalidDataException>(() => Media.ExportAsync(source, pcm, output, false, default));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Media.ExportAsync(source, pcm, output, false, 48000, default));
 
         Assert.False(File.Exists(output));
     }
@@ -80,7 +80,7 @@ public sealed class MediaTests : IDisposable
         await FfmpegAsync("-f", "lavfi", "-i", "color=s=96x64:d=1", "-c:v", "mpeg4", source);
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
-            Media.ExtractAsync(source, FilePath("input.pcm"), default));
+            Media.ExtractAsync(source, FilePath("input.pcm"), 16000, default));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class MediaTests : IDisposable
         var output = FilePath("output.mp4");
         await FfmpegAsync("-f", "lavfi", "-i", "color=s=64x48:r=10:d=30", "-f", "lavfi",
             "-i", "sine=d=30.0135:r=48000", "-c:v", "mpeg4", "-c:a", "pcm_s16le", source);
-        Assert.True(await Media.ExtractAsync(source, pcm, default));
+        Assert.True(await Media.ExtractAsync(source, pcm, 16000, default));
         await ExportWithResamplingAsync(source, pcm, output, true);
         var seconds = await Command.RunAsync("ffprobe", ["-v", "error", "-select_streams", "a:0",
             "-show_entries", "stream=duration", "-of", "csv=p=0", output], default);
@@ -103,7 +103,7 @@ public sealed class MediaTests : IDisposable
         var restored = FilePath("restored.pcm");
         await FfmpegAsync("-f", "f32le", "-ar", "16000", "-ac", "1", "-i", pcm,
             "-ar", "48000", "-f", "f32le", restored);
-        await Media.ExportAsync(source, restored, output, hasVideo, default);
+        await Media.ExportAsync(source, restored, output, hasVideo, 48000, default);
     }
 
     private static Task<string> FfmpegAsync(params string[] args) =>

@@ -9,6 +9,8 @@ public sealed class CliTests : IDisposable
     [Theory]
     [InlineData("--threads", "0")]
     [InlineData("--threads", "abc")]
+    [InlineData("--model", "missing")]
+    [InlineData("--model", "--preview")]
     [InlineData("--output", "--preview")]
     [InlineData("--unknown", "x")]
     [InlineData("other", "file")]
@@ -18,7 +20,7 @@ public sealed class CliTests : IDisposable
     [Fact]
     public void CreatesPortableFileNamesForYouTube()
     {
-        var name = Batch.FileStem(new Video("demo_videoA", "Lesson: ..\\/ *?|<>\n" + new string('a', 100), 2));
+        var name = Batch.FileStem(new Video("demo_videoA", "Lesson: ..\\/ *?|<>\n" + new string('a', 100), 2), Sidon.Model);
         Assert.Equal(name, Path.GetFileName(name));
         Assert.StartsWith("002 - Lesson_", name);
         Assert.EndsWith("[demo_videoA]", name);
@@ -57,6 +59,7 @@ public sealed class CliTests : IDisposable
     {
         var handler = new Download();
         using var client = new HttpClient(handler);
+        client.BaseAddress = Sidon.Model.Source;
         const string checksum = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
         Task Fetch() => ModelStore.EnsureAsync(client, _folder.FullName, "model", checksum, default);
         handler.Data = "corrupt";

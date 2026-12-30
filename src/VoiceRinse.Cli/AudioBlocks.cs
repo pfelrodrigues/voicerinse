@@ -2,13 +2,12 @@ using System.Runtime.InteropServices;
 
 namespace VoiceRinse.Cli;
 
-internal static class AudioBlocks
-{
-    private const int Context = 16000;
-    private const int Step = 14 * Context;
-    private const int Fade = 48000 / 10;
+internal readonly record struct AudioWindow(long Start, int Size, int Advance);
 
-    public static void Process(Stream input, Stream output, Func<float[], float[]> restore,
+internal sealed class AudioBlocks(int scale, int fade, Func<long, long, AudioWindow> windowAt,
+    Func<int, int, float> fadeWeight)
+{
+    public void Process(Stream input, Stream output, Func<float[], float[]> restore,
         CancellationToken token, Action<int>? progress = null)
     {
         if (input.Length == 0 || input.Length % sizeof(float) != 0)
@@ -16,30 +15,31 @@ internal static class AudioBlocks
 
         var count = input.Length / sizeof(float);
         float[] previous = [];
-        for (long start = 0; start < count; start += Step)
+        long position = 0;
+        while (position < count)
         {
             token.ThrowIfCancellationRequested();
-            var left = Math.Max(0, start - Context);
-            var right = Math.Min(count, start + Step + Context);
-            var samples = new float[right - left];
-            input.Position = left * sizeof(float);
+            var window = windowAt(position, count);
+            var samples = new float[window.Size];
+            input.Position = window.Start * sizeof(float);
             input.ReadExactly(MemoryMarshal.AsBytes(samples.AsSpan()));
             var restored = restore(samples);
-            if (restored.Length != samples.Length * 3 || Array.Exists(restored, x => !float.IsFinite(x)))
-                throw new InvalidDataException("Sidon returned an invalid audio block.");
+            if (restored.Length != samples.Length * scale || Array.Exists(restored, x => !float.IsFinite(x)))
+                throw new InvalidDataException("The model returned an invalid audio block.");
 
-            var offset = (int)(start - left) * 3;
-            var length = (int)Math.Min(Step, count - start) * 3;
+            var offset = (int)(position - window.Start) * scale;
+            var length = window.Advance * scale;
             var current = restored.AsSpan(offset, length);
             for (int i = 0; i < previous.Length; i++)
             {
-                var weight = (i + 1f) / (previous.Length + 1f);
+                var weight = fadeWeight(i, previous.Length);
                 current[i] = previous[i] * (1 - weight) + current[i] * weight;
             }
             var tail = restored.AsSpan(offset + length);
-            previous = tail[..Math.Min(tail.Length, Fade)].ToArray();
+            previous = tail[..Math.Min(tail.Length, fade)].ToArray();
             output.Write(MemoryMarshal.AsBytes(current));
-            progress?.Invoke((int)(100 * Math.Min(start + Step, count) / count));
+            position += window.Advance;
+            progress?.Invoke((int)(100 * position / count));
         }
     }
 }

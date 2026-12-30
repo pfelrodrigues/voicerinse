@@ -2,35 +2,44 @@ using Microsoft.ML.OnnxRuntime;
 
 namespace VoiceRinse.Cli;
 
-internal sealed class Sidon : IDisposable
+internal sealed class Sidon(string directory, int threads) : IRestorer
 {
-    private readonly InferenceSession _encoder;
-    private readonly InferenceSession _decoder;
+    private const string Encoder = "feature_extractor.int8.onnx";
+    private const string Decoder = "decoder.onnx";
+    private const int InputRate = 16000;
+    private const int OutputRate = 48000;
+    private const int Scale = OutputRate / InputRate;
+    private readonly OnnxPair _sessions = new(directory, threads, Encoder, Decoder);
 
-    public Sidon(string directory, int threads)
+    public static RestorationModel Model { get; } = new("Sidon", "sidon-v0.1",
+        new Uri("https://huggingface.co/OpenVoiceOS-Model-Exports/sidon/resolve/289a72a48d9e39c4efc3cf79fb3cd05178090292/"),
+        InputRate, OutputRate,
+        [
+            new(Encoder, "98f14aef3405ecd76da41e639be297e6162d2cba108fa56aa1a6d8008a5d01e2"),
+            new(Decoder, "6521283b3de97d44d2526247594951ff718a111fd0682242426f307ccc813c02")
+        ], (path, count) => new Sidon(path, count), KeepLegacyVideoName: true);
+
+    internal static AudioBlocks Blocks { get; } = new(Scale, OutputRate / 10, WindowAt,
+        (i, length) => (i + 1f) / (length + 1f));
+
+    public void Restore(Stream input, Stream output, Action<int> progress, CancellationToken token) =>
+        Blocks.Process(input, output, RestoreBlock, token, progress);
+
+    public void Dispose() => _sessions.Dispose();
+
+    private static AudioWindow WindowAt(long position, long count)
     {
-        using var options = new SessionOptions();
-        options.IntraOpNumThreads = threads;
-        options.InterOpNumThreads = 1;
-        options.EnableCpuMemArena = true;
-        options.AddSessionConfigEntry("session.intra_op.allow_spinning", "0");
-        _encoder = new InferenceSession(Path.Combine(directory, ModelStore.Encoder), options);
-        try
-        {
-            _decoder = new InferenceSession(Path.Combine(directory, ModelStore.Decoder), options);
-        }
-        catch
-        {
-            _encoder.Dispose();
-            throw;
-        }
+        const int step = 14 * InputRate;
+        var start = Math.Max(0, position - InputRate);
+        var end = Math.Min(count, position + step + InputRate);
+        return new AudioWindow(start, (int)(end - start), (int)Math.Min(step, count - position));
     }
 
-    public float[] Restore(float[] samples)
+    private float[] RestoreBlock(float[] samples)
     {
         if (Array.Exists(samples, x => !float.IsFinite(x)))
             throw new InvalidDataException("The input audio contains invalid samples.");
-        var length = samples.Length * 3;
+        var length = samples.Length * Scale;
         if (Array.TrueForAll(samples, x => x == 0))
             return new float[length];
 
@@ -38,7 +47,7 @@ internal sealed class Sidon : IDisposable
         int frames = features.Length / 160;
         using var run = new RunOptions();
         using var input = OrtValue.CreateTensorValueFromMemory(features, [1, frames, 160]);
-        using var encoded = _encoder.Run(run, ["input_features"], [input], ["last_hidden_state"]);
+        using var encoded = _sessions.Analysis.Run(run, ["input_features"], [input], ["last_hidden_state"]);
         var hidden = encoded[0].GetTensorDataAsSpan<float>();
         var channels = new float[frames * 1024];
         for (int frame = 0; frame < frames; frame++)
@@ -46,14 +55,8 @@ internal sealed class Sidon : IDisposable
                 channels[channel * frames + frame] = hidden[frame * 1024 + channel];
 
         using var voice = OrtValue.CreateTensorValueFromMemory(channels, [1, 1024, frames]);
-        using var decoded = _decoder.Run(run, ["features"], [voice], ["waveform"]);
+        using var decoded = _sessions.Synthesis.Run(run, ["features"], [voice], ["waveform"]);
         var waveform = decoded[0].GetTensorDataAsSpan<float>();
         return waveform[..length].ToArray();
-    }
-
-    public void Dispose()
-    {
-        _decoder.Dispose();
-        _encoder.Dispose();
     }
 }
