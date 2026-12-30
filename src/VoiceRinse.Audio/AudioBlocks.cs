@@ -1,17 +1,22 @@
 using System.Runtime.InteropServices;
 
-namespace VoiceRinse.Cli;
+namespace VoiceRinse.Audio;
 
 internal readonly record struct AudioWindow(long Start, int Size, int Advance);
 
 internal sealed class AudioBlocks(int scale, int fade, Func<long, long, AudioWindow> windowAt,
     Func<int, int, float> fadeWeight)
 {
-    public void Process(Stream input, Stream output, Func<float[], float[]> restore,
-        CancellationToken token, Action<int>? progress = null)
+    public static void ValidateInput(Stream input)
     {
         if (input.Length == 0 || input.Length % sizeof(float) != 0)
             throw new InvalidDataException("The input audio is empty or incomplete.");
+    }
+
+    public void Process(Stream input, Stream output, Func<float[], float[]> restore,
+        CancellationToken token, Action<int>? progress = null)
+    {
+        ValidateInput(input);
 
         var count = input.Length / sizeof(float);
         float[] previous = [];

@@ -19,7 +19,7 @@ internal static class Batch
         }
 
         Directory.CreateDirectory(options.Output);
-        using var model = new RestorationSession(options);
+        using var model = new RestorationSession(options.Audio, Console.Error.WriteLine);
         int failed = 0;
         foreach (var item in items)
         {
@@ -40,15 +40,15 @@ internal static class Batch
         return failed == 0 ? 0 : 1;
     }
 
-    internal static string FileStem(Video item, RestorationModel model)
+    internal static string FileStem(Video item, string modelId)
     {
         if (item.Id.Length == 0)
-            return $"{Path.GetFileNameWithoutExtension(item.Title)}.{model.Id}";
+            return $"{Path.GetFileNameWithoutExtension(item.Title)}.{modelId}";
         var name = new string(item.Title.Select(c => char.IsControl(c) || "<>:\"/\\|?*".Contains(c) ? '_' : c).ToArray());
         if (name.Length > 70)
             name = name[..(char.IsHighSurrogate(name[69]) ? 69 : 70)];
         var stem = $"{item.Index:D3} - {name.Trim()} [{item.Id}]";
-        return model.KeepLegacyVideoName ? stem : $"{stem}.{model.Id}";
+        return modelId == "sidon" ? stem : $"{stem}.{modelId}";
     }
 
     private static bool Skip(string output, bool force)
@@ -64,7 +64,7 @@ internal static class Batch
     private static async Task ProcessAsync(Video item, Options options, RestorationSession model, CancellationToken token)
     {
         var remote = item.Id.Length > 0;
-        var stem = Path.Combine(options.Output, FileStem(item, options.Model) + (options.Preview ? ".preview" : ""));
+        var stem = Path.Combine(options.Output, FileStem(item, options.Audio.ModelId) + (options.Preview ? ".preview" : ""));
         if (remote && Skip(stem + ".mp4", options.Force))
             return;
         var work = Directory.CreateTempSubdirectory("voicerinse-");
@@ -76,7 +76,7 @@ internal static class Batch
                 source = await Media.PreviewAsync(source, work.FullName, token);
             var input = Path.Combine(work.FullName, "input.pcm");
             var restored = Path.Combine(work.FullName, "output.pcm");
-            bool video = await Media.ExtractAsync(source, input, options.Model.InputRate, token);
+            bool video = await Media.ExtractAsync(source, input, options.Audio.InputRate, token);
             if (remote && !video)
                 throw new InvalidDataException("The download has no video track.");
             var output = stem + (video ? ".mp4" : ".wav");
@@ -85,9 +85,9 @@ internal static class Batch
 
             using (var read = File.OpenRead(input))
             using (var write = File.Create(restored))
-                await model.RestoreAsync(read, write, p => Console.Error.Write($"\r{options.Model.Name} · {p,3}%"), token);
+                await model.RestoreAsync(read, write, p => Console.Error.Write($"\r{options.Audio.ModelName} · {p,3}%"), token);
             Console.Error.WriteLine();
-            await Media.ExportAsync(source, restored, pending, video, options.Model.OutputRate, token);
+            await Media.ExportAsync(source, restored, pending, video, options.Audio.OutputRate, token);
             token.ThrowIfCancellationRequested();
             File.Move(pending, output, options.Force);
             Console.WriteLine(output);

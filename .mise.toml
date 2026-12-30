@@ -19,6 +19,10 @@ VSTEST_ARTIFACTS_DIRECTORY = "{{config_root}}/TestResults"
 [tasks.test]
 run = "dotnet test -c Release"
 
+[tasks.pack]
+description = "Build the NuGet package in dist"
+run = "dotnet pack src/VoiceRinse.Audio -c Release -o dist -p:RestoreLockedMode=true"
+
 [tasks.publish]
 run = "dotnet publish src/VoiceRinse.Cli -c Release -o dist -p:RestoreLockedMode=true"
 

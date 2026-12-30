@@ -111,6 +111,13 @@
       "voicerinse": {
         "type": "Project",
         "dependencies": {
+          "Microsoft.ML.OnnxRuntime": "[1.32.0, )",
+          "VoiceRinse.Audio": "[0.1.0, )"
+        }
+      },
+      "voicerinse.audio": {
+        "type": "Project",
+        "dependencies": {
           "Microsoft.ML.OnnxRuntime": "[1.32.0, )"
         }
       }

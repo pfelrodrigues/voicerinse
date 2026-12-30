@@ -3,6 +3,8 @@
 Restore speech in a recording, a YouTube video or a playlist.
 Choose Sidon or VoiceFixer. Both run on the CPU without Python.
 On Windows, Sidon can also use the GPU through DirectML.
+Use [VoiceRinse.Audio](src/VoiceRinse.Audio/README.md) to restore mono PCM
+audio directly in a .NET 10 application.
 
 ## Try a preview
 
@@ -38,7 +40,9 @@ For YouTube links, install
 [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) with
 [JavaScript support](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
 and add Node.js or Deno to your `PATH`.
-Only use material you have permission to download and edit.
+Use only material you are authorized to process. Check the
+[YouTube Terms of Service](https://www.youtube.com/static?template=terms)
+for restrictions on downloads and automated access.
 
 Set `PLAYLIST_URL` to the playlist link. Review the queue before downloading.
 
@@ -122,7 +126,7 @@ Implement `IRestorer` for mono 32-bit floating-point PCM streams. Preserve
 duration and support cancellation. Define a `RestorationModel` with its name,
 cache directory, versioned source, sample rates, file checksums and factory.
 Supply `OpenDirectMl` if the model supports it.
-Register it in `ModelCatalog` and rebuild the CLI. The first entry is the
+Register it in `ModelCatalog` and rebuild the library and the CLI. The first entry is the
 default. See `RunsAndResumesAnIndependentModelWithItsOwnSampleRate` for a
 test that exercises the pipeline without model weights.
 
@@ -160,4 +164,24 @@ To check the Windows dependencies on Linux, run
 `dotnet restore --locked-mode` afterward to restore the Linux dependencies.
 
 GitHub Actions runs the tests on Linux and builds x64 Native AOT packages
-for Linux and Windows.
+for Linux and Windows. It also saves the NuGet package as a workflow artifact.
+
+## Use the .NET library
+
+Run `mise run pack` from the repository root to build `VoiceRinse.Audio`
+in `dist`. Add that directory as a local NuGet source in your .NET 10
+project and keep nuget.org enabled for dependencies.
+
+```sh
+dotnet nuget add source /absolute/path/to/voicerinse/dist --name voicerinse-local
+dotnet package add VoiceRinse.Audio --version 0.1.0
+```
+
+The [C# example](src/VoiceRinse.Audio/README.md) shows how to prepare the
+input and output streams and reuse a session.
+
+## License
+
+The CLI and library use the [Apache License 2.0](LICENSE). The models
+download separately. Check the [third-party notices](THIRD-PARTY-NOTICES.md)
+before redistributing model files or binaries.
