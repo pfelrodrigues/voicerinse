@@ -25,26 +25,27 @@ internal static class Media
         return clip;
     }
 
-    public static async Task<bool> ExtractAsync(string source, string pcmPath, CancellationToken token)
+    public static async Task<bool> ExtractAsync(string source, string pcmPath, int sampleRate, CancellationToken token)
     {
         var tracks = await ProbeAsync(source, token);
         await Command.RunAsync("ffmpeg",
         [
             "-nostdin", "-v", "error", "-n", "-xerror", "-i", Path.GetFullPath(source),
-            "-map", $"0:{tracks.Audio.Index}", "-ac", "1", "-ar", "16000",
+            "-map", $"0:{tracks.Audio.Index}", "-ac", "1", "-ar", sampleRate.ToString(CultureInfo.InvariantCulture),
             "-f", "f32le", Path.GetFullPath(pcmPath)
         ], token);
-        CheckAudioLength(pcmPath, 16000, tracks.Audio.Duration);
+        CheckAudioLength(pcmPath, sampleRate, tracks.Audio.Duration);
         return tracks.Video != null;
     }
 
-    public static async Task ExportAsync(string source, string restoredPcm, string output, bool hasVideo, CancellationToken token)
+    public static async Task ExportAsync(string source, string restoredPcm, string output, bool hasVideo,
+        int sampleRate, CancellationToken token)
     {
         var input = await ProbeAsync(source, token);
         if (hasVideo != (input.Video != null))
             throw new InvalidDataException("The source tracks changed during restoration.");
 
-        var duration = CheckAudioLength(restoredPcm, 48000, input.Audio.Duration);
+        var duration = CheckAudioLength(restoredPcm, sampleRate, input.Audio.Duration);
         var args = new List<string> { "-nostdin", "-v", "error", "-n", "-xerror" };
         if (hasVideo)
         {
@@ -52,7 +53,8 @@ internal static class Media
                 "-i", Path.GetFullPath(source)]);
         }
 
-        args.AddRange(["-f", "f32le", "-ar", "48000", "-ac", "1", "-i", Path.GetFullPath(restoredPcm)]);
+        args.AddRange(["-f", "f32le", "-ar", sampleRate.ToString(CultureInfo.InvariantCulture), "-ac", "1",
+            "-i", Path.GetFullPath(restoredPcm)]);
         var delay = input.AudioDelay.ToString("F6", CultureInfo.InvariantCulture);
         args.AddRange(["-af", "loudnorm=I=-18:TP=-2:LRA=11,aresample=48000," +
             $"alimiter=limit=0.79:level=0:latency=1,asetpts=N/SR/TB+{delay}/TB"]);

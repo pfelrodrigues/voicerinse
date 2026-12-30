@@ -15,10 +15,7 @@ internal static class SidonFeatures
     private static readonly double[] Window = Enumerable.Range(0, FrameSize)
         .Select(i => Math.Pow(0.5 - 0.5 * Math.Cos(Math.Tau * i / (FrameSize - 1)), 0.85))
         .ToArray();
-    private static readonly Complex[] Roots = Enumerable.Range(0, FftSize / 2)
-        .Select(i => Complex.FromPolarCoordinates(1, -Math.Tau * i / FftSize))
-        .ToArray();
-    private static readonly int[] Reversed = Enumerable.Range(0, FrameSize).Select(ReverseBits).ToArray();
+    private static readonly Radix2Fft Fft = new(FftSize);
     private static readonly (int Bin, double Weight)[][] Filters = CreateMelFilters();
 
     public static float[] Extract(float[] samples)
@@ -70,17 +67,6 @@ internal static class SidonFeatures
         return signal;
     }
 
-    private static int ReverseBits(int index)
-    {
-        int reversed = 0;
-        for (int bit = 1; bit < FftSize; bit <<= 1)
-        {
-            reversed = (reversed << 1) | (index & 1);
-            index >>= 1;
-        }
-        return reversed;
-    }
-
     private static void ComputePower(ReadOnlySpan<double> frame, Span<Complex> spectrum, Span<double> power)
     {
         double mean = 0;
@@ -93,25 +79,11 @@ internal static class SidonFeatures
         for (int i = 0; i < FrameSize; i++)
         {
             double current = frame[i] - mean;
-            spectrum[Reversed[i]] = (current - 0.97 * previous) * Window[i];
+            spectrum[i] = (current - 0.97 * previous) * Window[i];
             previous = current;
         }
 
-        for (int size = 2; size <= FftSize; size *= 2)
-        {
-            int half = size / 2;
-            int step = FftSize / size;
-            for (int start = 0; start < FftSize; start += size)
-            {
-                for (int j = 0; j < half; j++)
-                {
-                    var even = spectrum[start + j];
-                    var odd = spectrum[start + j + half] * Roots[j * step];
-                    spectrum[start + j] = even + odd;
-                    spectrum[start + j + half] = even - odd;
-                }
-            }
-        }
+        Fft.Transform(spectrum);
 
         for (int i = 0; i < power.Length; i++)
         {

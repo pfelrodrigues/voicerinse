@@ -40,14 +40,15 @@ internal static class Batch
         return failed == 0 ? 0 : 1;
     }
 
-    internal static string FileStem(Video item)
+    internal static string FileStem(Video item, RestorationModel model)
     {
         if (item.Id.Length == 0)
-            return Path.GetFileNameWithoutExtension(item.Title) + ".sidon";
+            return $"{Path.GetFileNameWithoutExtension(item.Title)}.{model.Id}";
         var name = new string(item.Title.Select(c => char.IsControl(c) || "<>:\"/\\|?*".Contains(c) ? '_' : c).ToArray());
         if (name.Length > 70)
             name = name[..(char.IsHighSurrogate(name[69]) ? 69 : 70)];
-        return $"{item.Index:D3} - {name.Trim()} [{item.Id}]";
+        var stem = $"{item.Index:D3} - {name.Trim()} [{item.Id}]";
+        return model.KeepLegacyVideoName ? stem : $"{stem}.{model.Id}";
     }
 
     private static bool Skip(string output, bool force)
@@ -63,7 +64,7 @@ internal static class Batch
     private static async Task ProcessAsync(Video item, Options options, LazyModel model, CancellationToken token)
     {
         var remote = item.Id.Length > 0;
-        var stem = Path.Combine(options.Output, FileStem(item) + (options.Preview ? ".preview" : ""));
+        var stem = Path.Combine(options.Output, FileStem(item, options.Model) + (options.Preview ? ".preview" : ""));
         if (remote && Skip(stem + ".mp4", options.Force))
             return;
         var work = Directory.CreateTempSubdirectory("voicerinse-");
@@ -75,19 +76,19 @@ internal static class Batch
                 source = await Media.PreviewAsync(source, work.FullName, token);
             var input = Path.Combine(work.FullName, "input.pcm");
             var restored = Path.Combine(work.FullName, "output.pcm");
-            bool video = await Media.ExtractAsync(source, input, token);
+            bool video = await Media.ExtractAsync(source, input, options.Model.InputRate, token);
             if (remote && !video)
                 throw new InvalidDataException("The download has no video track.");
             var output = stem + (video ? ".mp4" : ".wav");
             if (!remote && Skip(output, options.Force))
                 return;
 
-            var sidon = await model.LoadAsync(token);
+            var restorer = await model.LoadAsync(token);
             using (var read = File.OpenRead(input))
             using (var write = File.Create(restored))
-                AudioBlocks.Process(read, write, sidon.Restore, token, p => Console.Error.Write($"\rSidon · {p,3}%"));
+                restorer.Restore(read, write, p => Console.Error.Write($"\r{options.Model.Name} · {p,3}%"), token);
             Console.Error.WriteLine();
-            await Media.ExportAsync(source, restored, pending, video, token);
+            await Media.ExportAsync(source, restored, pending, video, options.Model.OutputRate, token);
             token.ThrowIfCancellationRequested();
             File.Move(pending, output, options.Force);
             Console.WriteLine(output);
@@ -101,15 +102,15 @@ internal static class Batch
 
     private sealed class LazyModel(Options options) : IDisposable
     {
-        private Sidon? _model;
+        private IRestorer? _model;
 
-        public async Task<Sidon> LoadAsync(CancellationToken token)
+        public async Task<IRestorer> LoadAsync(CancellationToken token)
         {
             if (_model != null)
                 return _model;
-            await ModelStore.PrepareAsync(options.Models, token);
-            Console.Error.WriteLine($"Loading Sidon on the CPU with {options.Threads} threads...");
-            _model = new Sidon(options.Models, options.Threads);
+            await ModelStore.PrepareAsync(options.Model, options.ModelDirectory, token);
+            Console.Error.WriteLine($"Loading {options.Model.Name} on the CPU with {options.Threads} threads...");
+            _model = options.Model.Open(options.ModelDirectory, options.Threads);
             return _model;
         }
 
