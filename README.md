@@ -37,8 +37,10 @@ names and quiet words before sharing a restored recording.
 
 ## Process a playlist
 
-For YouTube links, also install
-[yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) with JavaScript support.
+For YouTube links, install
+[yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) with
+[JavaScript support](https://github.com/yt-dlp/yt-dlp/wiki/EJS)
+and add Node.js or Deno to your `PATH`.
 Only use material you have permission to download and edit.
 
 Set `PLAYLIST_URL` to the playlist link. Review the queue before downloading.
@@ -90,13 +92,20 @@ mise trust
 mise install
 mise run quality
 mise run publish
-./dist/voicerinse --help
+mise exec -- ./dist/voicerinse --help
 ```
 
 The `quality` task checks formatting, workflows, secrets and .NET diagnostics,
 then runs the Release tests. ReSharper runs through Bash and NuGet.
 Use `mise run test` for the tests alone. They generate local media and
 do not download model weights.
+
+The project pins the .NET SDK, FFmpeg, yt-dlp, Node.js and the quality tools.
+Use `mise exec --` to run the CLI with these tools on your `PATH`.
+
+```sh
+mise exec -- ./dist/voicerinse interview.wav --preview
+```
 
 GitHub Actions runs the tests on Linux and builds x64 Native AOT packages
 for Linux and Windows.
