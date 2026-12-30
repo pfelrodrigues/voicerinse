@@ -22,6 +22,7 @@ jobs:
         with:
           version: 2026.12.21
       - run: mise run quality
+      - run: mise run cli -- --help
       - run: mise run pack
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -16,6 +16,10 @@ yt-dlp = { version = "2026.12.12", platforms.windows-x64.asset_pattern = "yt-dlp
 [env]
 VSTEST_ARTIFACTS_DIRECTORY = "{{config_root}}/TestResults"
 
+[tasks.cli]
+description = "Run VoiceRinse from source"
+run = "dotnet run --project src/VoiceRinse.Cli -c Release --no-launch-profile --"
+
 [tasks.test]
 run = "dotnet test -c Release"
 
