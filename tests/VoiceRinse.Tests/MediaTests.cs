@@ -1,13 +1,13 @@
 using System.Globalization;
 
-namespace VoiceRinse.Cli;
+namespace VoiceRinse.Tests;
 
 public sealed class MediaTests : IDisposable
 {
-    private readonly DirectoryInfo directory = Directory.CreateTempSubdirectory("voicerinse-media-");
-    private string FilePath(string name) => Path.Combine(directory.FullName, name);
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("voicerinse-media-");
+    private string FilePath(string name) => Path.Combine(_directory.FullName, name);
 
-    public void Dispose() => directory.Delete(recursive: true);
+    public void Dispose() => _directory.Delete(recursive: true);
 
     [Theory]
     [InlineData("0", "0.4")]

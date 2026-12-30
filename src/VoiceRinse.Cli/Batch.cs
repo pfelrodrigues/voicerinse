@@ -101,18 +101,18 @@ internal static class Batch
 
     private sealed class LazyModel(Options options) : IDisposable
     {
-        private Sidon? model;
+        private Sidon? _model;
 
         public async Task<Sidon> LoadAsync(CancellationToken token)
         {
-            if (model != null)
-                return model;
+            if (_model != null)
+                return _model;
             await ModelStore.PrepareAsync(options.Models, token);
             Console.Error.WriteLine($"Loading Sidon on the CPU with {options.Threads} threads...");
-            model = new Sidon(options.Models, options.Threads);
-            return model;
+            _model = new Sidon(options.Models, options.Threads);
+            return _model;
         }
 
-        public void Dispose() => model?.Dispose();
+        public void Dispose() => _model?.Dispose();
     }
 }

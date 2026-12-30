@@ -20,7 +20,8 @@ internal static class Command
         };
         foreach (var arg in args)
             start.ArgumentList.Add(arg);
-        using var process = new Process { StartInfo = start };
+        using var process = new Process();
+        process.StartInfo = start;
         try
         {
             process.Start();
@@ -30,8 +31,8 @@ internal static class Command
             throw new IOException($"Could not start {executable}. Check that it is on your PATH.", e);
         }
 
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
+        var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
         try
         {
             await process.WaitForExitAsync(token);
@@ -41,11 +42,11 @@ internal static class Command
             if (!process.HasExited)
                 process.Kill(entireProcessTree: true);
             await process.WaitForExitAsync(CancellationToken.None);
-            throw;
         }
-        var error = (await stderr).Trim();
+        await Task.WhenAll(stdout, stderr);
+        token.ThrowIfCancellationRequested();
         if (process.ExitCode != 0)
-            throw new IOException($"{executable} exited with code {process.ExitCode}. {error}");
+            throw new IOException($"{executable} exited with code {process.ExitCode}. {(await stderr).Trim()}");
         return await stdout;
     }
 }

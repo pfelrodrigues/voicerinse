@@ -125,7 +125,7 @@ internal static class SidonFeatures
         static double Mel(double hz) => Math.Log(1 + hz / 700);
 
         double low = Mel(20);
-        double spacing = (Mel(SampleRate / 2) - low) / (MelBands + 1);
+        double spacing = (Mel(SampleRate / 2.0) - low) / (MelBands + 1);
         var filters = new (int, double)[MelBands][];
         for (int band = 0; band < MelBands; band++)
         {

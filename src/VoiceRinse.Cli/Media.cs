@@ -83,7 +83,7 @@ internal static class Media
 
         if (input.Video is { } original && result.Video is { } video &&
             (Math.Abs((video.Start - result.Audio.Start) - (original.Start - input.Audio.Start)) > 0.05 ||
-             original.Duration is double expected && Math.Abs(video.Duration.GetValueOrDefault() - expected) > 0.05))
+             original.Duration is not null && Math.Abs(video.Duration.GetValueOrDefault() - original.Duration.Value) > 0.05))
         {
             throw new InvalidDataException("The exported video has a different duration or is out of sync.");
         }
